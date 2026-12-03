@@ -106,7 +106,9 @@ document.addEventListener("DOMContentLoaded", () => {
     let currentQuestionIndex = 0;
     let score = 0;
     let timerInterval;
+    let answerTimeout;
     let timeLeft = 10;
+    let isAnswerLocked = false;
 
     // Elements
     const questionText = document.getElementById("questionText");
@@ -123,6 +125,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Load Question
     function loadQuestion(index) {
+        clearTimeout(answerTimeout);
+        clearInterval(timerInterval);
+        isAnswerLocked = false;
         const question = questions[index];
         questionText.innerText = question.question;
         questionTotal.innerText = `${index + 1} of ${questions.length} Questions`;
@@ -162,6 +167,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Handle option selection
     function selectOption(selectedKey) {
+        if (isAnswerLocked) return;
+        isAnswerLocked = true;
+        clearInterval(timerInterval);
         const correctAnswer = questions[currentQuestionIndex].answer;
         
         // Clear any previous styling
@@ -180,13 +188,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
         Array.from(optionList.children).forEach(option => option.style.pointerEvents = "none");
 
-        setTimeout(() => {
+        answerTimeout = setTimeout(() => {
             moveToNextQuestion();
         }, 1500);
     }
 
     // Move to the next question
     function moveToNextQuestion() {
+        clearInterval(timerInterval);
         if (currentQuestionIndex < questions.length - 1) {
             currentQuestionIndex++;
             loadQuestion(currentQuestionIndex);
@@ -197,6 +206,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Show final score in popup
     function showFinalScore() {
+        clearInterval(timerInterval);
         const popup = document.createElement("div");
         popup.classList.add("popup");
         popup.innerHTML = `
@@ -209,21 +219,8 @@ document.addEventListener("DOMContentLoaded", () => {
         document.body.appendChild(popup);
     }
 
-    // Restart quiz
-    function restartQuiz() {
-        // Shuffle questions
-        questions = shuffleQuestions();
-        currentQuestionIndex = 0;
-        score = 0;
-        scoreDisplay.innerText = `Score: ${score} / ${questions.length}`;
-        loadQuestion(currentQuestionIndex);
-    }
-
     nextBtn.addEventListener("click", () => {
-        if (currentQuestionIndex < questions.length - 1) {
-            currentQuestionIndex++;
-            loadQuestion(currentQuestionIndex);
-        }
+        moveToNextQuestion();
     });
 
     loadQuestion(currentQuestionIndex);
